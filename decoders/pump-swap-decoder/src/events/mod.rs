@@ -26,3 +26,4 @@ pub mod withdraw_event;
 pub mod boost_buy_and_burn_event;
 
 pub mod sweep_pool_fee_event;
+pub mod init_boost_event;

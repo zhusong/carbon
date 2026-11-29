@@ -325,3 +325,24 @@ fn live_boost_instruction_and_event_are_preserved() {
         other => panic!("expected boost event, got {other:?}"),
     }
 }
+
+#[test]
+fn init_boost_and_its_event_validate_the_wire_layout() {
+    use carbon_core::deserialize::ArrangeAccounts;
+    use carbon_pump_swap_decoder::instructions::{cpi_event::CpiEvent, InitBoost};
+    use solana_instruction::AccountMeta;
+    use solana_pubkey::Pubkey;
+    let instruction = [140, 233, 33, 94, 132, 90, 194, 143];
+    assert!(InitBoost::decode(&instruction).is_some());
+    assert!(InitBoost::decode(&[instruction.as_slice(), &[0]].concat()).is_none());
+    let accounts: Vec<_> = (0..14).map(|i| AccountMeta::new(Pubkey::from([i; 32]), false)).collect();
+    let arranged = InitBoost::arrange_accounts(&accounts).unwrap();
+    assert_eq!(arranged.pool, accounts[0].pubkey);
+    assert_eq!(arranged.boost_vault, accounts[8].pubkey);
+    assert!(InitBoost::arrange_accounts(&accounts[..13]).is_none());
+    let mut event = vec![228, 69, 165, 46, 81, 203, 154, 29, 174, 124, 74, 249, 4, 81, 246, 17];
+    event.resize(144, 0);
+    assert!(matches!(CpiEvent::decode(&event), Some(CpiEvent::InitBoostEvent(_))));
+    event.pop();
+    assert!(CpiEvent::decode(&event).is_none());
+}

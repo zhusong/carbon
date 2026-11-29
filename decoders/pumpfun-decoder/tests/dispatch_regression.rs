@@ -309,3 +309,21 @@ fn dispatch_microbenchmark() {
     let sequential = start.elapsed();
     println!("pumpfun-decoder: iterations={count}, fast={fast:?}, sequential={sequential:?}, enum_bytes={}", std::mem::size_of::<PumpfunInstruction>());
 }
+
+#[test]
+fn post_complete_buy_supports_both_wire_versions_and_rejects_partial_fees() {
+    use carbon_pumpfun_decoder::instructions::cpi_event::CpiEvent;
+    let mut data = vec![228, 69, 165, 46, 81, 203, 154, 29, 111, 176, 109, 139, 49, 108, 213, 251];
+    data.resize(240, 0);
+    data[152..160].copy_from_slice(&6_928_369_766_511_u64.to_le_bytes());
+    for (bytes, fee) in [(data.clone(), 0), ([data.as_slice(), &17_u64.to_le_bytes()].concat(), 17)] {
+        let Some(CpiEvent::PostCompleteBuyEvent(event)) = CpiEvent::decode(&bytes) else {
+            panic!("completion event should decode in full and minimal modes")
+        };
+        assert_eq!(event.base_out, 6_928_369_766_511);
+        assert_eq!(event.block0_fee, fee);
+        assert!(CpiEvent::decode(&bytes[..bytes.len()-1]).is_none());
+    }
+    data[8] ^= 1;
+    assert!(CpiEvent::decode(&data).is_none());
+}

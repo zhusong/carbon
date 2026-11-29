@@ -54,6 +54,7 @@ pub enum CpiEvent {
     UpdateFeeConfigEvent(events::update_fee_config_event::UpdateFeeConfigEventEvent),
     WithdrawEvent(events::withdraw_event::WithdrawEventEvent),
     SweepPoolFeeEvent(events::sweep_pool_fee_event::SweepPoolFeeEventEvent),
+    InitBoostEvent(events::init_boost_event::InitBoostEvent),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -73,6 +74,7 @@ impl CpiEvent {
         let discriminator: [u8; 8] = event_data.get(..8)?.try_into().ok()?;
         // Unknown events must not probe every supported event decoder.
         match discriminator {
+            [174, 124, 74, 249, 4, 81, 246, 17] => events::init_boost_event::InitBoostEvent::decode(event_data).map(Self::InitBoostEvent),
             [130, 164, 36, 97, 228, 130, 135, 165] => events::sweep_pool_fee_event::SweepPoolFeeEventEvent::decode(event_data).map(Self::SweepPoolFeeEvent),
             #[cfg(not(feature = "minimal-events"))]
             [45, 220, 93, 24, 25, 97, 172, 104] => events::admin_set_coin_creator_event::AdminSetCoinCreatorEventEvent::decode(event_data).map(Self::AdminSetCoinCreatorEvent),

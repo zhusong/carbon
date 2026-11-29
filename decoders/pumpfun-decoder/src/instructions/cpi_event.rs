@@ -59,6 +59,7 @@ pub enum CpiEvent {
     UpdateMayhemVirtualParamsEvent(
         events::update_mayhem_virtual_params_event::UpdateMayhemVirtualParamsEventEvent,
     ),
+    PostCompleteBuyEvent(events::post_complete_buy_event::PostCompleteBuyEvent),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -79,6 +80,7 @@ impl CpiEvent {
         let discriminator: [u8; 8] = event_data.get(..8)?.try_into().ok()?;
         // Unknown events must not probe every supported event decoder.
         match discriminator {
+            [111, 176, 109, 139, 49, 108, 213, 251] => events::post_complete_buy_event::PostCompleteBuyEvent::decode(event_data).map(Self::PostCompleteBuyEvent),
             #[cfg(not(feature = "minimal-events"))]
             [64, 69, 192, 104, 29, 30, 25, 107] => events::admin_set_creator_event::AdminSetCreatorEventEvent::decode(event_data).map(Self::AdminSetCreatorEvent),
             #[cfg(not(feature = "minimal-events"))]
