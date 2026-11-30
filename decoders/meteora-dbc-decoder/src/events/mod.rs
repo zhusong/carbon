@@ -19,6 +19,7 @@ pub mod evt_partner_withdraw_migration_fee;
 pub mod evt_partner_withdraw_surplus;
 pub mod evt_swap;
 pub mod evt_swap2;
+pub mod evt_swap3;
 pub mod evt_update_pool_creator;
 pub mod evt_virtual_pool_metadata;
 pub mod evt_withdraw_leftover;

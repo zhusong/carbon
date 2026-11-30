@@ -59,6 +59,7 @@ impl CpiEventRow {
                 }
                 CpiEvent::EvtSwap(_) => "evt_swap".to_string(),
                 CpiEvent::EvtSwap2(_) => "evt_swap2".to_string(),
+                CpiEvent::EvtSwap3(_) => "evt_swap3".to_string(),
                 CpiEvent::EvtUpdatePoolCreator(_) => "evt_update_pool_creator".to_string(),
                 CpiEvent::EvtVirtualPoolMetadata(_) => "evt_virtual_pool_metadata".to_string(),
                 CpiEvent::EvtWithdrawLeftover(_) => "evt_withdraw_leftover".to_string(),

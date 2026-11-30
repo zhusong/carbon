@@ -35,6 +35,7 @@ pub enum CpiEvent {
     EvtVirtualPoolMetadata(events::evt_virtual_pool_metadata::EvtVirtualPoolMetadataEvent),
     EvtWithdrawLeftover(events::evt_withdraw_leftover::EvtWithdrawLeftoverEvent),
     EvtWithdrawMigrationFee(events::evt_withdraw_migration_fee::EvtWithdrawMigrationFeeEvent),
+    EvtSwap3(events::evt_swap3::EvtSwap3Event),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -148,6 +149,9 @@ impl CpiEvent {
         }
         if let Some(decoded) = events::evt_swap2::EvtSwap2Event::decode(event_data) {
             return Some(CpiEvent::EvtSwap2(decoded));
+        }
+        if let Some(decoded) = events::evt_swap3::EvtSwap3Event::decode(event_data) {
+            return Some(CpiEvent::EvtSwap3(decoded));
         }
         if let Some(decoded) =
             events::evt_update_pool_creator::EvtUpdatePoolCreatorEvent::decode(event_data)
