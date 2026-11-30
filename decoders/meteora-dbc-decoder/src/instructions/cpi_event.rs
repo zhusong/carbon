@@ -36,6 +36,15 @@ pub enum CpiEvent {
     EvtWithdrawLeftover(events::evt_withdraw_leftover::EvtWithdrawLeftoverEvent),
     EvtWithdrawMigrationFee(events::evt_withdraw_migration_fee::EvtWithdrawMigrationFeeEvent),
     EvtSwap3(events::evt_swap3::EvtSwap3Event),
+    EvtClaimProtocolFee2(events::evt_claim_protocol_fee2::EvtClaimProtocolFee2Event),
+    EvtCloseTokenBadge(events::evt_close_token_badge::EvtCloseTokenBadgeEvent),
+    EvtCreateConfig3(events::evt_create_config3::EvtCreateConfig3Event),
+    EvtCreateConfigV2WithTransferHook(events::evt_create_config_v2_with_transfer_hook::EvtCreateConfigV2WithTransferHookEvent),
+    EvtCreateTokenBadge(events::evt_create_token_badge::EvtCreateTokenBadgeEvent),
+    EvtCurveCompleteWithTransferHook(events::evt_curve_complete_with_transfer_hook::EvtCurveCompleteWithTransferHookEvent),
+    EvtInitializePoolWithTransferHook(events::evt_initialize_pool_with_transfer_hook::EvtInitializePoolWithTransferHookEvent),
+    EvtSwap2WithTransferHook(events::evt_swap2_with_transfer_hook::EvtSwap2WithTransferHookEvent),
+    EvtSwap3WithTransferHook(events::evt_swap3_with_transfer_hook::EvtSwap3WithTransferHookEvent),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -173,7 +182,18 @@ impl CpiEvent {
         {
             return Some(CpiEvent::EvtWithdrawMigrationFee(decoded));
         }
-        None
+        match event_data.get(..8)? {
+            [187, 133, 66, 9, 205, 161, 84, 13] => events::evt_claim_protocol_fee2::EvtClaimProtocolFee2Event::decode(event_data).map(Self::EvtClaimProtocolFee2),
+            [60, 217, 34, 82, 183, 10, 89, 188] => events::evt_close_token_badge::EvtCloseTokenBadgeEvent::decode(event_data).map(Self::EvtCloseTokenBadge),
+            [216, 4, 167, 161, 37, 138, 124, 128] => events::evt_create_config3::EvtCreateConfig3Event::decode(event_data).map(Self::EvtCreateConfig3),
+            [182, 81, 135, 4, 39, 46, 132, 253] => events::evt_create_config_v2_with_transfer_hook::EvtCreateConfigV2WithTransferHookEvent::decode(event_data).map(Self::EvtCreateConfigV2WithTransferHook),
+            [141, 120, 134, 116, 34, 28, 114, 160] => events::evt_create_token_badge::EvtCreateTokenBadgeEvent::decode(event_data).map(Self::EvtCreateTokenBadge),
+            [59, 47, 109, 205, 13, 31, 44, 159] => events::evt_curve_complete_with_transfer_hook::EvtCurveCompleteWithTransferHookEvent::decode(event_data).map(Self::EvtCurveCompleteWithTransferHook),
+            [213, 137, 164, 53, 193, 74, 15, 110] => events::evt_initialize_pool_with_transfer_hook::EvtInitializePoolWithTransferHookEvent::decode(event_data).map(Self::EvtInitializePoolWithTransferHook),
+            [134, 59, 168, 120, 94, 51, 114, 231] => events::evt_swap2_with_transfer_hook::EvtSwap2WithTransferHookEvent::decode(event_data).map(Self::EvtSwap2WithTransferHook),
+            [156, 88, 188, 49, 227, 146, 165, 93] => events::evt_swap3_with_transfer_hook::EvtSwap3WithTransferHookEvent::decode(event_data).map(Self::EvtSwap3WithTransferHook),
+            _ => None,
+        }
     }
 }
 

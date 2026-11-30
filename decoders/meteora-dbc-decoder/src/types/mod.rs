@@ -73,3 +73,12 @@ pub use self::{
     pool_fees::*, pool_fees_config::*, pool_metrics::*, swap_parameters::*, swap_parameters2::*,
     swap_result::*, swap_result2::*, token_supply_params::*, volatility_tracker::*,
 };
+
+pub mod transfer_fee_parameters;
+pub use transfer_fee_parameters::*;
+pub mod remaining_accounts_slice;
+pub use remaining_accounts_slice::*;
+pub mod accounts_type;
+pub use accounts_type::*;
+pub mod transfer_hook_accounts_info;
+pub use transfer_hook_accounts_info::*;

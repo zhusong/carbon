@@ -9,6 +9,7 @@ pub mod graphql;
 
 pub mod claim_fee_operator;
 pub mod config;
+pub mod config_with_transfer_hook;
 pub mod lock_escrow;
 pub mod meteora_damm_migration_metadata;
 pub mod operator;

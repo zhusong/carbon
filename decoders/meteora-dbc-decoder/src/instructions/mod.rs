@@ -8,6 +8,7 @@ pub mod postgres;
 pub mod graphql;
 
 pub mod claim_creator_trading_fee;
+pub mod claim_creator_trading_fee2;
 pub mod claim_partner_pool_creation_fee;
 pub mod claim_protocol_fee;
 pub mod claim_protocol_pool_creation_fee;
@@ -15,6 +16,24 @@ pub mod claim_trading_fee;
 pub mod close_claim_protocol_fee_operator;
 pub mod close_operator_account;
 pub mod cpi_event;
+pub use claim_creator_trading_fee2::*;
+pub mod claim_protocol_fee2;
+pub use claim_protocol_fee2::*;
+pub mod claim_trading_fee2;
+pub use claim_trading_fee2::*;
+pub mod close_token_badge;
+pub use close_token_badge::*;
+pub mod create_config2;
+pub use create_config2::*;
+pub mod create_config_with_transfer_hook;
+pub use create_config_with_transfer_hook::*;
+pub mod create_token_badge;
+pub use create_token_badge::*;
+pub mod initialize_virtual_pool_with_token2022_transfer_hook;
+pub use initialize_virtual_pool_with_token2022_transfer_hook::*;
+pub mod swap2_with_transfer_hook;
+pub use swap2_with_transfer_hook::*;
+
 pub mod create_config;
 pub mod create_locker;
 pub mod create_operator_account;
@@ -200,6 +219,51 @@ pub enum MeteoraDbcInstruction {
         data: CpiEvent,
         accounts: CpiEventInstructionAccounts,
     },
+    ClaimCreatorTradingFee2 {
+        program_id: solana_pubkey::Pubkey,
+        data: ClaimCreatorTradingFee2,
+        accounts: ClaimCreatorTradingFee2InstructionAccounts,
+    },
+    ClaimProtocolFee2 {
+        program_id: solana_pubkey::Pubkey,
+        data: ClaimProtocolFee2,
+        accounts: ClaimProtocolFee2InstructionAccounts,
+    },
+    ClaimTradingFee2 {
+        program_id: solana_pubkey::Pubkey,
+        data: ClaimTradingFee2,
+        accounts: ClaimTradingFee2InstructionAccounts,
+    },
+    CloseTokenBadge {
+        program_id: solana_pubkey::Pubkey,
+        data: CloseTokenBadge,
+        accounts: CloseTokenBadgeInstructionAccounts,
+    },
+    CreateConfig2 {
+        program_id: solana_pubkey::Pubkey,
+        data: CreateConfig2,
+        accounts: CreateConfig2InstructionAccounts,
+    },
+    CreateConfigWithTransferHook {
+        program_id: solana_pubkey::Pubkey,
+        data: CreateConfigWithTransferHook,
+        accounts: CreateConfigWithTransferHookInstructionAccounts,
+    },
+    CreateTokenBadge {
+        program_id: solana_pubkey::Pubkey,
+        data: CreateTokenBadge,
+        accounts: CreateTokenBadgeInstructionAccounts,
+    },
+    InitializeVirtualPoolWithToken2022TransferHook {
+        program_id: solana_pubkey::Pubkey,
+        data: InitializeVirtualPoolWithToken2022TransferHook,
+        accounts: InitializeVirtualPoolWithToken2022TransferHookInstructionAccounts,
+    },
+    Swap2WithTransferHook {
+        program_id: solana_pubkey::Pubkey,
+        data: Swap2WithTransferHook,
+        accounts: Swap2WithTransferHookInstructionAccounts,
+    },
 }
 
 impl carbon_core::instruction::InstructionDecoder<'_> for MeteoraDbcDecoder {
@@ -245,6 +309,15 @@ impl carbon_core::instruction::InstructionDecoder<'_> for MeteoraDbcDecoder {
             MeteoraDbcInstruction::WithdrawMigrationFee => WithdrawMigrationFee,
             MeteoraDbcInstruction::ZapProtocolFee => ZapProtocolFee,
             MeteoraDbcInstruction::CpiEvent => CpiEvent,
+            MeteoraDbcInstruction::ClaimCreatorTradingFee2 => ClaimCreatorTradingFee2,
+            MeteoraDbcInstruction::ClaimProtocolFee2 => ClaimProtocolFee2,
+            MeteoraDbcInstruction::ClaimTradingFee2 => ClaimTradingFee2,
+            MeteoraDbcInstruction::CloseTokenBadge => CloseTokenBadge,
+            MeteoraDbcInstruction::CreateConfig2 => CreateConfig2,
+            MeteoraDbcInstruction::CreateConfigWithTransferHook => CreateConfigWithTransferHook,
+            MeteoraDbcInstruction::CreateTokenBadge => CreateTokenBadge,
+            MeteoraDbcInstruction::InitializeVirtualPoolWithToken2022TransferHook => InitializeVirtualPoolWithToken2022TransferHook,
+            MeteoraDbcInstruction::Swap2WithTransferHook => Swap2WithTransferHook,
         )
     }
 }

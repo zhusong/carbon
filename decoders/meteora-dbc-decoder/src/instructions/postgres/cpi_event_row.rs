@@ -59,6 +59,21 @@ impl CpiEventRow {
                 }
                 CpiEvent::EvtSwap(_) => "evt_swap".to_string(),
                 CpiEvent::EvtSwap2(_) => "evt_swap2".to_string(),
+                CpiEvent::EvtClaimProtocolFee2(_) => "evt_claim_protocol_fee2".to_string(),
+                CpiEvent::EvtCloseTokenBadge(_) => "evt_close_token_badge".to_string(),
+                CpiEvent::EvtCreateConfig3(_) => "evt_create_config3".to_string(),
+                CpiEvent::EvtCreateConfigV2WithTransferHook(_) => {
+                    "evt_create_config_v2_with_transfer_hook".to_string()
+                }
+                CpiEvent::EvtCreateTokenBadge(_) => "evt_create_token_badge".to_string(),
+                CpiEvent::EvtCurveCompleteWithTransferHook(_) => {
+                    "evt_curve_complete_with_transfer_hook".to_string()
+                }
+                CpiEvent::EvtInitializePoolWithTransferHook(_) => {
+                    "evt_initialize_pool_with_transfer_hook".to_string()
+                }
+                CpiEvent::EvtSwap2WithTransferHook(_) => "evt_swap2_with_transfer_hook".to_string(),
+                CpiEvent::EvtSwap3WithTransferHook(_) => "evt_swap3_with_transfer_hook".to_string(),
                 CpiEvent::EvtSwap3(_) => "evt_swap3".to_string(),
                 CpiEvent::EvtUpdatePoolCreator(_) => "evt_update_pool_creator".to_string(),
                 CpiEvent::EvtVirtualPoolMetadata(_) => "evt_virtual_pool_metadata".to_string(),
