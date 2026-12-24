@@ -15,6 +15,9 @@ pub mod buy;
 pub mod buy_exact_quote_in_v2;
 pub mod buy_exact_sol_in;
 pub mod buy_v2;
+pub mod curve;
+pub mod v3;
+pub use v3::*;
 pub mod claim_cashback;
 pub mod claim_cashback_v2;
 pub mod claim_token_incentives;
@@ -84,6 +87,21 @@ pub enum PumpfunInstruction {
         program_id: solana_pubkey::Pubkey,
         data: AdminUpdateTokenIncentives,
         accounts: AdminUpdateTokenIncentivesInstructionAccounts,
+    },
+    BuyExactQuoteInV3 {
+        program_id: solana_pubkey::Pubkey,
+        data: BuyExactQuoteInV3,
+        accounts: CurveV3Accounts,
+    },
+    BuyV3 {
+        program_id: solana_pubkey::Pubkey,
+        data: BuyV3,
+        accounts: CurveV3Accounts,
+    },
+    SellV3 {
+        program_id: solana_pubkey::Pubkey,
+        data: SellV3,
+        accounts: CurveV3Accounts,
     },
     Buy {
         program_id: solana_pubkey::Pubkey,
@@ -278,6 +296,21 @@ impl carbon_core::instruction::InstructionDecoder<'_> for PumpfunDecoder {
         let data = instruction.data.as_slice();
         let discriminator: [u8; 8] = data.get(..8)?.try_into().ok()?;
         match discriminator {
+            BuyExactQuoteInV3::DISCRIMINATOR => Some(PumpfunInstruction::BuyExactQuoteInV3 {
+                program_id: instruction.program_id,
+                data: BuyExactQuoteInV3::decode(data)?,
+                accounts: CurveV3Accounts::arrange(&instruction.accounts)?,
+            }),
+            BuyV3::DISCRIMINATOR => Some(PumpfunInstruction::BuyV3 {
+                program_id: instruction.program_id,
+                data: BuyV3::decode(data)?,
+                accounts: CurveV3Accounts::arrange(&instruction.accounts)?,
+            }),
+            SellV3::DISCRIMINATOR => Some(PumpfunInstruction::SellV3 {
+                program_id: instruction.program_id,
+                data: SellV3::decode(data)?,
+                accounts: CurveV3Accounts::arrange(&instruction.accounts)?,
+            }),
             #[cfg(not(feature = "minimal-events"))]
             [111, 121, 21, 56, 40, 24, 94, 209] => {
                 let data = AddQuoteMint::decode(data)?;

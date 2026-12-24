@@ -492,6 +492,11 @@ impl carbon_core::postgres::operations::Insert for PumpfunInstructionWithMetadat
                 row.insert(pool).await?;
                 Ok(())
             }
+            PumpfunInstruction::BuyV3 { .. }
+            | PumpfunInstruction::BuyExactQuoteInV3 { .. }
+            | PumpfunInstruction::SellV3 { .. } => Err(carbon_core::error::Error::Custom(
+                "Pump V3 requires a dedicated PostgreSQL schema".into(),
+            )),
             PumpfunInstruction::CpiEvent { data, .. } => {
                 let row = cpi_event_row::CpiEventRow::from_parts(
                     data.clone(),
@@ -858,6 +863,11 @@ impl carbon_core::postgres::operations::Upsert for PumpfunInstructionWithMetadat
                 row.upsert(pool).await?;
                 Ok(())
             }
+            PumpfunInstruction::BuyV3 { .. }
+            | PumpfunInstruction::BuyExactQuoteInV3 { .. }
+            | PumpfunInstruction::SellV3 { .. } => Err(carbon_core::error::Error::Custom(
+                "Pump V3 requires a dedicated PostgreSQL schema".into(),
+            )),
             PumpfunInstruction::CpiEvent { data, .. } => {
                 let row = cpi_event_row::CpiEventRow::from_parts(
                     data.clone(),

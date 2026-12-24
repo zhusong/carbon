@@ -46,6 +46,29 @@ pub struct TradeEventEvent {
 impl TradeEventEvent {
     #[inline]
     pub fn decode(data: &[u8]) -> Option<Self> {
+        Self::decode_parts(data).map(|(event, _, _)| event)
+    }
+
+    /// Validate the quote and reward groups on multi-hop routes. A historical
+    /// native fallback alone is not proof of an explicit quote settlement.
+    pub fn decode_settlement(data: &[u8]) -> Option<(Self, TradeSettlement)> {
+        let data = data.strip_prefix(&[228,69,165,46,81,203,154,29]).unwrap_or(data);
+        let (event, explicit, mut tail) = Self::decode_parts(data)?;
+        if !explicit {return None;}
+        let (holder_rewards_bps, holder_rewards, creator_fee_unclaimed) =
+            if tail.is_empty() { (0,0,0) } else {
+                borsh::BorshDeserialize::deserialize(&mut tail).ok()?
+            };
+        let mut next = || if tail.is_empty(){Some(0)} else {
+            borsh::BorshDeserialize::deserialize(&mut tail).ok()
+        };
+        Some((event, TradeSettlement {
+            holder_rewards_bps, holder_rewards, creator_fee_unclaimed,
+            quote_transfer_fee: next()?, block0_fee: next()?,
+        }))
+    }
+
+    fn decode_parts(data: &[u8]) -> Option<(Self, bool, &[u8])> {
         if data.len() < 8 {
             return None;
         }
@@ -98,12 +121,13 @@ impl TradeEventEvent {
         } else {
             borsh::BorshDeserialize::deserialize(&mut data_slice).ok()?
         };
+        let explicit = !data_slice.is_empty();
         let (quote_mint, quote_amount, virtual_quote_reserves, real_quote_reserves,): (Pubkey, u64, u64, u64,) = if data_slice.is_empty() {
             (LEGACY_QUOTE_MINT, sol_amount, virtual_sol_reserves, real_sol_reserves,)
         } else {
             borsh::BorshDeserialize::deserialize(&mut data_slice).ok()?
         };
-        Some(Self {
+        Some((Self {
             mint,
             sol_amount,
             token_amount,
@@ -136,6 +160,16 @@ impl TradeEventEvent {
             quote_amount,
             virtual_quote_reserves,
             real_quote_reserves,
-        })
+        }, explicit, data_slice))
     }
+}
+
+/// Fields appended after the quote group in Pump TradeEvent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TradeSettlement {
+    pub holder_rewards_bps: u64,
+    pub holder_rewards: u64,
+    pub creator_fee_unclaimed: u64,
+    pub quote_transfer_fee: u64,
+    pub block0_fee: u64,
 }
