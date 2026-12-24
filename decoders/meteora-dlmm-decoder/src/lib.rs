@@ -10,3 +10,4 @@ pub mod events;
 pub mod graphql;
 pub mod instructions;
 pub mod types;
+pub mod companion;
