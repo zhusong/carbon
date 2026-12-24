@@ -2,7 +2,7 @@
 //! until the entire shared part, including fees and direction, agrees.
 use crate::{
     events::swap2_evt::Swap2EvtEvent,
-    instructions::{swap::Swap, swap2::Swap2},
+    instructions::{swap::Swap, swap2::Swap2, swap_exact_out2::SwapExactOut2},
 };
 use solana_pubkey::Pubkey;
 
@@ -51,20 +51,27 @@ pub struct SwapContext {
     pub reserve_y: Pubkey,
     pub user_in: Pubkey,
     pub user_out: Pubkey,
+    pub host: Pubkey,
     pub amount: u64,
+    pub exact_out: Option<u64>,
 }
 impl SwapContext {
     pub fn decode(data: &[u8], accounts: &[u8], keys: &[Pubkey]) -> Option<Self> {
-        let (authority, amount) = if let Some(s) = Swap2::decode(data) {
+        let (authority, amount, exact_out) = if let Some(s) = SwapExactOut2::decode(data) {
             if borsh::to_vec(&s).ok()?.len() + 8 != data.len() {
                 return None;
             }
-            (14, s.amount_in)
+            (14, s.max_in_amount, Some(s.out_amount))
+        } else if let Some(s) = Swap2::decode(data) {
+            if borsh::to_vec(&s).ok()?.len() + 8 != data.len() {
+                return None;
+            }
+            (14, s.amount_in, None)
         } else {
             if data.len() != 24 {
                 return None;
             }
-            (13, Swap::decode(data)?.amount_in)
+            (13, Swap::decode(data)?.amount_in, None)
         };
         let k = |i: usize| keys.get(*accounts.get(i)? as usize).copied();
         if k(authority + 1)? != crate::PROGRAM_ID {
@@ -80,6 +87,8 @@ impl SwapContext {
             reserve_y: k(3)?,
             user_in: k(4)?,
             user_out: k(5)?,
+            host: k(9)?,
+            exact_out,
             amount,
         })
     }
