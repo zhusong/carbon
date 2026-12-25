@@ -41,7 +41,10 @@ impl Update {
             [111, 251, 49, 6, 78, 78, 106, 18] if accounts.len() == 20 => true,
             _ => return None,
         };
-        if !matches!(data.len(), 46 | 80) {
+        // V2 carries a Borsh vector. Bound the count before allocating and
+        // consume exactly the declared number of pubkey + u16 rows.
+        let n = u32::from_le_bytes(data.get(8..12)?.try_into().ok()?) as usize;
+        if !(1..=if v2 { 4 } else { 2 }).contains(&n) || data.len() != 12 + n * 34 {
             return None;
         }
         let shares: Vec<Shareholder> = borsh::from_slice(&data[8..]).ok()?;
@@ -56,7 +59,7 @@ pub fn created(data: &[u8]) -> Option<Created> {
     (borsh::to_vec(&v).ok()?.len() + 16 == data.len()).then_some(v)
 }
 pub fn updated(data: &[u8]) -> Option<Updated> {
-    if !matches!(data.len(), 159 | 193) || data[..8] != CPI {
+    if !matches!(data.len(), 159 | 193 | 227 | 261) || data[..8] != CPI {
         return None;
     }
     let v = Updated::decode(&data[8..])?;
@@ -65,6 +68,29 @@ pub fn updated(data: &[u8]) -> Option<Updated> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn update_v2_multiple_recipients_is_exact() {
+        for count in 0..=5 {
+            let mut bytes = vec![111, 251, 49, 6, 78, 78, 106, 18];
+            let shares = (0..count)
+                .map(|_| Shareholder {
+                    address: solana_pubkey::Pubkey::new_unique(),
+                    share_bps: 2500,
+                })
+                .collect::<Vec<_>>();
+            bytes.extend(borsh::to_vec(&shares).unwrap());
+            let decoded = Update::decode(&bytes, &[0; 20]);
+            if (1..=4).contains(&count) {
+                assert_eq!(decoded.unwrap().shares, shares);
+            } else {
+                assert!(decoded.is_none());
+            }
+            bytes.push(0);
+            assert!(Update::decode(&bytes, &[0; 20]).is_none());
+            bytes.truncate(bytes.len() - 2);
+            assert!(Update::decode(&bytes, &[0; 20]).is_none());
+        }
+    }
     #[test]
     fn rejects_missing_roles_and_versions() {
         assert!(Donation::decode(&[244, 139, 16, 88, 14, 255, 122, 26], &[0; 10]).is_none());
