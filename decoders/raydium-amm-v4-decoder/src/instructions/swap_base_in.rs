@@ -34,7 +34,7 @@ pub struct SwapBaseInInstructionAccounts {
 
 impl SwapBaseIn {
     pub fn decode(data: &[u8]) -> Option<Self> {
-        if data.is_empty() {
+        if data.len() != 17 {
             return None;
         }
         let discriminator = &data[0..1];
@@ -62,7 +62,12 @@ impl ArrangeAccounts for SwapBaseIn {
         let amm = next_account(&mut iter)?;
         let amm_authority = next_account(&mut iter)?;
         let amm_open_orders = next_account(&mut iter)?;
-        let amm_target_orders = next_account(&mut iter);
+        // Compact swaps omit this middle account, never the user owner.
+        let amm_target_orders = if accounts.len() == 17 {
+            None
+        } else {
+            Some(next_account(&mut iter)?)
+        };
         let amm_coin_vault = next_account(&mut iter)?;
         let amm_pc_vault = next_account(&mut iter)?;
         let market_program = next_account(&mut iter)?;

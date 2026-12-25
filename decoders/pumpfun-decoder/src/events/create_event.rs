@@ -24,11 +24,27 @@ pub struct CreateEventEvent {
     pub token_program: Pubkey,
     pub is_mayhem_mode: bool,
     pub is_cashback_enabled: bool,
+    /// Decoding provenance only. An omitted legacy flag is not explicit false.
+    #[borsh(skip)]
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub legacy_without_cashback: bool,
     pub quote_mint: Pubkey,
     pub virtual_quote_reserves: u64,
 }
 
 impl CreateEventEvent {
+    pub fn cashback_setting(&self) -> Option<bool> {
+        (!self.legacy_without_cashback).then_some(self.is_cashback_enabled)
+    }
+
+    pub fn effective_quote_mint(&self) -> Pubkey {
+        if self.quote_mint == Pubkey::default() {
+            LEGACY_QUOTE_MINT
+        } else {
+            self.quote_mint
+        }
+    }
+
     #[inline]
     pub fn decode(data: &[u8]) -> Option<Self> {
         if data.len() < 8 {
@@ -53,19 +69,23 @@ impl CreateEventEvent {
         let user: Pubkey = borsh::BorshDeserialize::deserialize(&mut data_slice).ok()?;
         let creator: Pubkey = borsh::BorshDeserialize::deserialize(&mut data_slice).ok()?;
         let timestamp: i64 = borsh::BorshDeserialize::deserialize(&mut data_slice).ok()?;
-        let virtual_token_reserves: u64 = borsh::BorshDeserialize::deserialize(&mut data_slice).ok()?;
-        let virtual_sol_reserves: u64 = borsh::BorshDeserialize::deserialize(&mut data_slice).ok()?;
-        let real_token_reserves: u64 = borsh::BorshDeserialize::deserialize(&mut data_slice).ok()?;
+        let virtual_token_reserves: u64 =
+            borsh::BorshDeserialize::deserialize(&mut data_slice).ok()?;
+        let virtual_sol_reserves: u64 =
+            borsh::BorshDeserialize::deserialize(&mut data_slice).ok()?;
+        let real_token_reserves: u64 =
+            borsh::BorshDeserialize::deserialize(&mut data_slice).ok()?;
         let token_total_supply: u64 = borsh::BorshDeserialize::deserialize(&mut data_slice).ok()?;
         let token_program: Pubkey = borsh::BorshDeserialize::deserialize(&mut data_slice).ok()?;
         let is_mayhem_mode: bool = borsh::BorshDeserialize::deserialize(&mut data_slice).ok()?;
+        let legacy_without_cashback = data_slice.is_empty();
         let (is_cashback_enabled,): (bool,) = if data_slice.is_empty() {
             (Default::default(),)
         } else {
             borsh::BorshDeserialize::deserialize(&mut data_slice).ok()?
         };
-        let (quote_mint, virtual_quote_reserves,): (Pubkey, u64,) = if data_slice.is_empty() {
-            (LEGACY_QUOTE_MINT, virtual_sol_reserves,)
+        let (quote_mint, virtual_quote_reserves): (Pubkey, u64) = if data_slice.is_empty() {
+            (LEGACY_QUOTE_MINT, virtual_sol_reserves)
         } else {
             borsh::BorshDeserialize::deserialize(&mut data_slice).ok()?
         };
@@ -85,6 +105,7 @@ impl CreateEventEvent {
             token_program,
             is_mayhem_mode,
             is_cashback_enabled,
+            legacy_without_cashback,
             quote_mint,
             virtual_quote_reserves,
         })

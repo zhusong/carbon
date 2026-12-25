@@ -41,11 +41,18 @@ impl Deposit {
             return None;
         }
 
-        let mut data_slice = data;
-
-        data_slice = &data_slice[1..];
-
-        borsh::BorshDeserialize::deserialize(&mut data_slice).ok()
+        // AmmInstruction::pack appends whole words without Borsh Option tags.
+        let mut args = data[1..].chunks_exact(8);
+        let mut word = || Some(u64::from_le_bytes(args.next()?.try_into().ok()?));
+        if !matches!(data.len(), 25 | 33) {
+            return None;
+        }
+        Some(Self {
+            max_coin_amount: word()?,
+            max_pc_amount: word()?,
+            base_side: word()?,
+            other_amount_min: word(),
+        })
     }
 }
 
@@ -55,6 +62,9 @@ impl ArrangeAccounts for Deposit {
     fn arrange_accounts(
         accounts: &[solana_instruction::AccountMeta],
     ) -> Option<Self::ArrangedAccounts> {
+        if !matches!(accounts.len(), 14) {
+            return None;
+        }
         let mut iter = accounts.iter();
 
         let token_program = next_account(&mut iter)?;

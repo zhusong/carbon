@@ -47,11 +47,17 @@ impl Withdraw {
             return None;
         }
 
-        let mut data_slice = data;
-
-        data_slice = &data_slice[1..];
-
-        borsh::BorshDeserialize::deserialize(&mut data_slice).ok()
+        // AmmInstruction::pack appends whole words without Borsh Option tags.
+        let mut args = data[1..].chunks_exact(8);
+        let mut word = || Some(u64::from_le_bytes(args.next()?.try_into().ok()?));
+        if !matches!(data.len(), 9 | 25) {
+            return None;
+        }
+        Some(Self {
+            amount: word()?,
+            min_coin_amount: word(),
+            min_pc_amount: word(),
+        })
     }
 }
 
@@ -61,6 +67,9 @@ impl ArrangeAccounts for Withdraw {
     fn arrange_accounts(
         accounts: &[solana_instruction::AccountMeta],
     ) -> Option<Self::ArrangedAccounts> {
+        if !matches!(accounts.len(), 20 | 21) {
+            return None;
+        }
         let mut iter = accounts.iter();
 
         let token_program = next_account(&mut iter)?;

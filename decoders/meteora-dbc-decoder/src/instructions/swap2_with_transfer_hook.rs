@@ -66,7 +66,16 @@ impl ArrangeAccounts for Swap2WithTransferHook {
         let payer = next_account(&mut iter)?;
         let token_base_program = next_account(&mut iter)?;
         let token_quote_program = next_account(&mut iter)?;
-        let referral_token_account = next_account(&mut iter);
+        // With only the event trailer left, require the actual self-CPI
+        // program so a truncated full layout cannot shift the two roles.
+        let referral_token_account = if iter.len() == 2 {
+            if iter.as_slice().last()?.pubkey != crate::PROGRAM_ID {
+                return None;
+            }
+            None
+        } else {
+            Some(next_account(&mut iter)?)
+        };
         let event_authority = next_account(&mut iter)?;
         let program = next_account(&mut iter)?;
 
