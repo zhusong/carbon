@@ -91,11 +91,13 @@ impl BuyExactQuoteInV3 {
         if !Self::valid_args(args) {
             return None;
         }
-        borsh::from_slice(args).ok()
+        // Some successful ExactQuoteIn calls repeat the enabled flag.
+        // Keep the canonical payload and accept only that exact suffix.
+        borsh::from_slice(&args[..args.len().min(17)]).ok()
     }
 
     pub(super) fn valid_args(args: &[u8]) -> bool {
-        args.len() == 16 || (args.len() == 17 && args[16] <= 1)
+        BuyV3::valid_args(args) || (args.len() == 18 && args[16..] == [1, 1])
     }
 }
 
@@ -156,11 +158,11 @@ impl SellV3 {
         if !Self::valid_args(args) {
             return None;
         }
-        borsh::from_slice(args).ok()
+        borsh::from_slice(&args[..16]).ok()
     }
 
     pub(super) fn valid_args(args: &[u8]) -> bool {
-        args.len() == 16
+        args.len() == 16 || (args.len() == 17 && args[16] == 0)
     }
 }
 

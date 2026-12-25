@@ -106,7 +106,9 @@ impl CurveLayout {
         if self.version != 3 {
             return true;
         }
-        if self.buy {
+        if data.starts_with(&BuyExactQuoteInV3::DISCRIMINATOR) && self.buy {
+            BuyExactQuoteInV3::valid_args(&data[8..])
+        } else if self.buy {
             BuyV3::valid_args(&data[8..])
         } else {
             SellV3::valid_args(&data[8..])

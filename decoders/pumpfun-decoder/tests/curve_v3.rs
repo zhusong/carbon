@@ -130,3 +130,19 @@ fn explicit_quote_and_settlement_groups_must_be_complete() {
         assert!(TradeEventEvent::decode_settlement(&data[..data.len() - cut]).is_none());
     }
 }
+
+#[test]
+fn padded_v3_calls_are_selector_specific() {
+    for (selector, suffix, valid) in [
+        (SellV3::DISCRIMINATOR, &[0][..], true),
+        (SellV3::DISCRIMINATOR, &[1], false),
+        (SellV3::DISCRIMINATOR, &[0, 0], false),
+        (BuyExactQuoteInV3::DISCRIMINATOR, &[1, 1], true),
+        (BuyExactQuoteInV3::DISCRIMINATOR, &[1, 0], false),
+        (BuyV3::DISCRIMINATOR, &[1, 1], false),
+    ] {
+        let mut ix = input(selector);
+        ix.data.extend_from_slice(suffix);
+        assert_eq!(PumpfunDecoder.decode_instruction(&ix).is_some(), valid);
+    }
+}
