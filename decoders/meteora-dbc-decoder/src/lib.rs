@@ -8,5 +8,6 @@ pub mod accounts;
 pub mod events;
 #[cfg(feature = "graphql")]
 pub mod graphql;
+pub mod handoff;
 pub mod instructions;
 pub mod types;

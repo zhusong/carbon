@@ -33,12 +33,13 @@ pub struct InitializeVirtualPoolWithSplTokenInstructionAccounts {
 }
 
 impl InitializeVirtualPoolWithSplToken {
+    pub const SELECTOR: [u8; 8] = [140, 85, 215, 176, 102, 54, 104, 79];
     pub fn decode(data: &[u8]) -> Option<Self> {
         if data.len() < 8 {
             return None;
         }
         let discriminator = &data[0..8];
-        if discriminator != [140, 85, 215, 176, 102, 54, 104, 79] {
+        if discriminator != Self::SELECTOR {
             return None;
         }
 

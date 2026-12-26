@@ -89,3 +89,62 @@ pub fn unwrap_lamports(data: &[u8]) -> Option<u64> {
         data.strip_prefix(&[45, 1])?.try_into().ok()?,
     ))
 }
+
+pub fn initializes_mint(data: &[u8]) -> bool {
+    matches!(data.first(), Some(0 | 20))
+}
+pub fn issues_tokens(data: &[u8]) -> bool {
+    matches!(data.first(), Some(7 | 14))
+}
+pub struct MintInitialization {
+    pub mint: u8,
+    pub decimals: u8,
+    pub authority: solana_pubkey::Pubkey,
+}
+impl MintInitialization {
+    pub fn decode(data: &[u8], keys: &[u8]) -> Option<Self> {
+        use crate::instructions::{
+            initialize_mint::InitializeMint, initialize_mint2::InitializeMint2,
+        };
+        let mint = *keys.first()?;
+        let (decimals, authority) = if let Some(t) = InitializeMint::decode(data) {
+            (t.decimals, t.mint_authority)
+        } else {
+            let t = InitializeMint2::decode(data)?;
+            (t.decimals, t.mint_authority)
+        };
+        Some(Self {
+            mint,
+            decimals,
+            authority,
+        })
+    }
+}
+pub struct MintIssue {
+    pub mint: u8,
+    pub destination: u8,
+    pub authority: u8,
+    pub amount: u64,
+    pub decimals: Option<u8>,
+}
+impl MintIssue {
+    pub fn decode(data: &[u8], accounts: &[u8]) -> Option<Self> {
+        use crate::instructions::{mint_to::MintTo, mint_to_checked::MintToChecked};
+        let &[mint, destination, authority, ..] = accounts else {
+            return None;
+        };
+        let (amount, decimals) = if let Some(t) = MintTo::decode(data) {
+            (t.amount, None)
+        } else {
+            let t = MintToChecked::decode(data)?;
+            (t.amount, Some(t.decimals))
+        };
+        Some(Self {
+            mint,
+            destination,
+            authority,
+            amount,
+            decimals,
+        })
+    }
+}

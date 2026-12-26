@@ -17,12 +17,13 @@ pub struct TransferPoolCreatorInstructionAccounts {
 }
 
 impl TransferPoolCreator {
+    pub const SELECTOR: [u8; 8] = [20, 7, 169, 33, 58, 147, 166, 33];
     pub fn decode(data: &[u8]) -> Option<Self> {
         if data.len() < 8 {
             return None;
         }
         let discriminator = &data[0..8];
-        if discriminator != [20, 7, 169, 33, 58, 147, 166, 33] {
+        if discriminator != Self::SELECTOR {
             return None;
         }
 
