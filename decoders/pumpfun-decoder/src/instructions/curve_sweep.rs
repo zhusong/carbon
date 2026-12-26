@@ -7,25 +7,25 @@ pub const PROTOCOL: [u8; 8] = [8, 48, 190, 7, 182, 68, 183, 229];
 pub const CREATOR: [u8; 8] = [32, 246, 191, 52, 8, 201, 73, 186];
 
 #[derive(Debug, PartialEq, Eq)]
-pub struct CurveSweep {
+pub struct CurveSweep<T = u8> {
     pub creator: bool,
-    pub payer: u8,
-    pub global: u8,
-    pub base: u8,
-    pub quote: u8,
-    pub token: u8,
-    pub associated: u8,
-    pub system: u8,
-    pub curve: u8,
-    pub vault: u8,
-    pub recipient: u8,
-    pub destination: u8,
-    pub authority: u8,
-    pub program: u8,
+    pub payer: T,
+    pub global: T,
+    pub base: T,
+    pub quote: T,
+    pub token: T,
+    pub associated: T,
+    pub system: T,
+    pub curve: T,
+    pub vault: T,
+    pub recipient: T,
+    pub destination: T,
+    pub authority: T,
+    pub program: T,
 }
 
-impl CurveSweep {
-    pub fn decode(data: &[u8], accounts: &[u8]) -> Option<Self> {
+impl<T: Copy> CurveSweep<T> {
+    pub fn decode(data: &[u8], accounts: &[T]) -> Option<Self> {
         let creator = match <[u8; 8]>::try_from(data).ok()? {
             PROTOCOL => false,
             CREATOR => true,
@@ -67,10 +67,10 @@ pub struct CurveSweepEvent {
 }
 impl CurveSweepEvent {
     pub fn decode_cpi(data: &[u8]) -> Option<Self> {
-        let payload = data.strip_prefix(&[
-            228, 69, 165, 46, 81, 203, 154, 29, 116, 43, 77, 189, 17, 122, 72, 43,
-        ])?;
-        borsh::from_slice(payload).ok()
+        Self::decode_body(data.strip_prefix(&[228, 69, 165, 46, 81, 203, 154, 29])?)
+    }
+    pub fn decode_body(data: &[u8]) -> Option<Self> {
+        borsh::from_slice(data.strip_prefix(&[116, 43, 77, 189, 17, 122, 72, 43])?).ok()
     }
 }
 

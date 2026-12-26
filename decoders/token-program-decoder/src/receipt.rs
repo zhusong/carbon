@@ -78,3 +78,14 @@ impl Payment {
 pub const INITIALIZE: [u8; 1] = [1];
 pub const IMMUTABLE_OWNER: [u8; 1] = [22];
 pub const IMMUTABLE_SIZE: [u8; 3] = [21, 7, 0];
+pub fn sets_close_authority(data: &[u8]) -> bool {
+    data.len() == 35 && data.starts_with(&[6, 3, 1])
+}
+pub fn approves(data: &[u8]) -> bool {
+    data.len() == 9 && crate::instructions::approve::Approve::decode(data).is_some()
+}
+pub fn unwrap_lamports(data: &[u8]) -> Option<u64> {
+    Some(u64::from_le_bytes(
+        data.strip_prefix(&[45, 1])?.try_into().ok()?,
+    ))
+}

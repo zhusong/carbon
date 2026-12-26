@@ -1,23 +1,23 @@
 //! Compiled Pump AMM fee sweeps. Preserve physical indices for balance reconciliation.
 use solana_pubkey::Pubkey;
 #[derive(Clone, Copy)]
-pub struct Sweep {
-    pub payer: u8,
-    pub config: u8,
-    pub pool: u8,
-    pub mint: u8,
-    pub token: u8,
-    pub source: u8,
-    pub recipient: u8,
-    pub destination: u8,
-    pub system: u8,
-    pub associated: u8,
-    pub authority: u8,
-    pub program: u8,
+pub struct Sweep<T = u8> {
+    pub payer: T,
+    pub config: T,
+    pub pool: T,
+    pub mint: T,
+    pub token: T,
+    pub source: T,
+    pub recipient: T,
+    pub destination: T,
+    pub system: T,
+    pub associated: T,
+    pub authority: T,
+    pub program: T,
     pub creator: bool,
 }
-impl Sweep {
-    pub fn decode(data: &[u8], accounts: &[u8]) -> Option<Self> {
+impl<T: Copy> Sweep<T> {
+    pub fn decode(data: &[u8], accounts: &[T]) -> Option<Self> {
         let creator = match data {
             [8, 48, 190, 7, 182, 68, 183, 229] => false,
             [32, 246, 191, 52, 8, 201, 73, 186] => true,
@@ -58,9 +58,9 @@ pub struct Event {
 }
 impl Event {
     pub fn decode_cpi(data: &[u8]) -> Option<Self> {
-        borsh::from_slice(data.strip_prefix(&[
-            228, 69, 165, 46, 81, 203, 154, 29, 130, 164, 36, 97, 228, 130, 135, 165,
-        ])?)
-        .ok()
+        Self::decode_body(data.strip_prefix(&[228, 69, 165, 46, 81, 203, 154, 29])?)
+    }
+    pub fn decode_body(data: &[u8]) -> Option<Self> {
+        borsh::from_slice(data.strip_prefix(&[130, 164, 36, 97, 228, 130, 135, 165])?).ok()
     }
 }

@@ -17,3 +17,5 @@ pub const EVENT_CPI: [u8; 8] = [228, 69, 165, 46, 81, 203, 154, 29];
 pub const COLLECT_CREATOR_V2: [u8; 8] = [207, 17, 138, 242, 4, 34, 19, 56];
 pub const LEGACY_BUY: [u8; 8] = [102, 6, 61, 18, 1, 218, 235, 234];
 pub const BUY_V2: [u8; 8] = [184, 23, 238, 97, 103, 197, 211, 61];
+
+pub mod fee_receipt;
