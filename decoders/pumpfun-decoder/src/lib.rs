@@ -19,3 +19,4 @@ pub const LEGACY_BUY: [u8; 8] = [102, 6, 61, 18, 1, 218, 235, 234];
 pub const BUY_V2: [u8; 8] = [184, 23, 238, 97, 103, 197, 211, 61];
 
 pub mod fee_receipt;
+pub mod volume_receipt;
