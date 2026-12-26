@@ -99,3 +99,45 @@ impl ArrangeAccounts for Swap2 {
         })
     }
 }
+impl Swap2 {
+    /// Exact swap without any remaining account slices.
+    pub fn plain(data: &[u8]) -> Option<Self> {
+        if data.len() != 28 || data[24..] != [0; 4] {
+            return None;
+        }
+        Self::decode(data)
+    }
+}
+pub struct Settlement<T> {
+    pub pool: T,
+    pub reserve_x: T,
+    pub reserve_y: T,
+    pub source: T,
+    pub destination: T,
+    pub mint_x: T,
+    pub mint_y: T,
+    pub user: T,
+    pub program_x: T,
+    pub program_y: T,
+}
+impl<T: Copy> Settlement<T> {
+    pub fn parse(keys: &[T]) -> Option<Self> {
+        let &[pool, _, reserve_x, reserve_y, source, destination, mint_x, mint_y, _, _, user, program_x, program_y, _, _, _, ..] =
+            keys
+        else {
+            return None;
+        };
+        Some(Self {
+            pool,
+            reserve_x,
+            reserve_y,
+            source,
+            destination,
+            mint_x,
+            mint_y,
+            user,
+            program_x,
+            program_y,
+        })
+    }
+}

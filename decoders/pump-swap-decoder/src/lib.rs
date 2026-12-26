@@ -10,3 +10,49 @@ pub mod events;
 pub mod graphql;
 pub mod instructions;
 pub mod types;
+
+pub mod multi_hop;
+
+pub mod sweep;
+pub fn is_trade_v2(data: &[u8]) -> bool {
+    matches!(
+        data.get(..8),
+        Some(
+            [184, 23, 238, 97, 103, 197, 211, 61]
+                | [93, 246, 130, 60, 231, 233, 64, 178]
+                | [194, 171, 28, 70, 104, 77, 91, 47]
+        )
+    )
+}
+
+pub struct FeeLeg {
+    pub fee: usize,
+    pub wallet: usize,
+    pub quote: usize,
+    pub token_program: usize,
+    pub source: usize,
+    pub authority: usize,
+}
+impl FeeLeg {
+    pub fn parse(data: &[u8], accounts: usize) -> Option<Self> {
+        match (data.get(..8)?, accounts) {
+            ([51, 230, 133, 164, 1, 127, 131, 173], 23) => Some(Self {
+                fee: 22,
+                wallet: 21,
+                quote: 4,
+                token_program: 12,
+                source: 8,
+                authority: 0,
+            }),
+            ([102, 6, 61, 18, 1, 218, 235, 234], 25) => Some(Self {
+                fee: 24,
+                wallet: 23,
+                quote: 4,
+                token_program: 12,
+                source: 6,
+                authority: 1,
+            }),
+            _ => None,
+        }
+    }
+}

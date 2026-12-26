@@ -9,3 +9,5 @@ pub mod accounts;
 pub mod graphql;
 pub mod instructions;
 pub mod types;
+
+pub mod receipt;
