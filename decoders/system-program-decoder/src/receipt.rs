@@ -15,3 +15,25 @@ pub fn payment(data: &[u8]) -> Option<u64> {
 pub fn is_seeded_create(data: &[u8]) -> bool {
     data.starts_with(&[3, 0, 0, 0])
 }
+
+/// Only the opening amount is used when summing earlier account funding.
+/// This is not a complete create-account or transfer proof.
+pub fn funding_prefix(data: &[u8]) -> Option<u64> {
+    let amount = data
+        .strip_prefix(&[0, 0, 0, 0])
+        .or_else(|| data.strip_prefix(&[2, 0, 0, 0]))?;
+    Some(u64::from_le_bytes(amount.get(..8)?.try_into().ok()?))
+}
+
+pub fn allocate(data: &[u8]) -> Option<u64> {
+    if data.len() != 12 {
+        return None;
+    }
+    Some(crate::instructions::allocate::Allocate::decode(data)?.space)
+}
+pub fn assign(data: &[u8]) -> Option<solana_pubkey::Pubkey> {
+    if data.len() != 36 {
+        return None;
+    }
+    Some(crate::instructions::assign::Assign::decode(data)?.program_address)
+}

@@ -8,3 +8,25 @@ fn receipt_layout() {
     assert!(payment(&d[..11]).is_none());
     assert!(create(&[0; 52]).is_some());
 }
+
+#[test]
+fn allocation_and_assignment_are_exact() {
+    use carbon_system_program_decoder::receipt as wire;
+    let mut data = 8u32.to_le_bytes().to_vec();
+    data.extend(170u64.to_le_bytes());
+    assert_eq!(wire::allocate(&data), Some(170));
+    assert_eq!(wire::funding_prefix(&data), None);
+    data.push(0);
+    assert_eq!(wire::allocate(&data), None);
+    data[0] = 0;
+    assert_eq!(wire::funding_prefix(&data), Some(170));
+    assert!(wire::create(&data).is_none());
+    data[0] = 2;
+    assert_eq!(wire::funding_prefix(&data), Some(170));
+    assert!(wire::payment(&data).is_none());
+    data[0] = 1;
+    data.resize(36, 0);
+    assert!(wire::assign(&data).is_some());
+    data.pop();
+    assert!(wire::assign(&data).is_none());
+}

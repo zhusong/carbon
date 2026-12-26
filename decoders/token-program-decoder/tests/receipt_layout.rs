@@ -23,3 +23,32 @@ fn issuance() {
     assert_eq!((t.amount, t.decimals, t.authority), (7, Some(6), 9));
     assert!(MintIssue::decode(&data, &[4, 8]).is_none());
 }
+
+#[test]
+fn account_owner_uses_the_instruction_version() {
+    use carbon_token_program_decoder::receipt::*;
+    let mut data = vec![18];
+    assert_eq!(lifecycle(&data), Some(Lifecycle::Initialize));
+    assert!(Initialization::decode(&data, &[5, 32, 0]).is_none());
+    data.resize(33, 1);
+    let init = Initialization::decode(&data, &[5, 32, 0]).unwrap();
+    assert_eq!((init.account, init.mint, init.remaining), (5, 32, 1));
+    assert!(matches!(init.owner,AccountOwner::Address(key) if key.to_bytes()==[1;32]));
+    data[0] = 16;
+    assert!(Initialization::decode(&data, &[5, 32]).is_none());
+    assert_eq!(
+        Initialization::decode(&data, &[5, 32, 3])
+            .unwrap()
+            .remaining,
+        0
+    );
+    assert_eq!(
+        Initialization::decode(&[1], &[5, 32, 9, 1]).unwrap().owner,
+        AccountOwner::Index(9)
+    );
+    assert_eq!(lifecycle(&[6, 2]), Some(Lifecycle::ChangeOwner));
+    assert_eq!(lifecycle(&[6, 3]), None);
+    assert_eq!(lifecycle(&[9, 1]), Some(Lifecycle::Close));
+    assert!(is_checked_burn(&[15]));
+    assert!(is_burn(&[8]));
+}

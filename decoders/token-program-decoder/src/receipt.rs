@@ -148,3 +148,71 @@ impl MintIssue {
         })
     }
 }
+
+pub const HARVEST_WITHHELD: [u8; 2] = [26, 4];
+
+pub fn is_checked_burn(data: &[u8]) -> bool {
+    data.first() == Some(&15)
+}
+pub fn is_burn(data: &[u8]) -> bool {
+    matches!(data.first(), Some(8 | 15))
+}
+pub fn is_close(data: &[u8]) -> bool {
+    data.first() == CLOSE.first()
+}
+
+/// Only identifies operations which can change ownership before settlement.
+/// Keep malformed recognized opcodes visible to the caller for rejection.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Lifecycle {
+    Initialize,
+    Close,
+    ChangeOwner,
+}
+pub fn lifecycle(data: &[u8]) -> Option<Lifecycle> {
+    match data {
+        [1 | 16 | 18, ..] => Some(Lifecycle::Initialize),
+        [9, ..] => Some(Lifecycle::Close),
+        [6, 2, ..] => Some(Lifecycle::ChangeOwner),
+        _ => None,
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum AccountOwner {
+    Index(u8),
+    Address(solana_pubkey::Pubkey),
+}
+pub struct Initialization {
+    pub account: u8,
+    pub mint: u8,
+    pub owner: AccountOwner,
+    pub remaining: usize,
+}
+impl Initialization {
+    pub fn decode(data: &[u8], keys: &[u8]) -> Option<Self> {
+        use crate::instructions::initialize_account2::InitializeAccount2;
+        let &[account, mint, ref rest @ ..] = keys else {
+            return None;
+        };
+        let (owner, remaining) = if let Some(t) = initialize3(data) {
+            (AccountOwner::Address(t.owner), rest.len())
+        } else if data == INITIALIZE {
+            (
+                AccountOwner::Index(*rest.first()?),
+                rest.len().checked_sub(2)?,
+            )
+        } else if data.len() == 33 {
+            let t = InitializeAccount2::decode(data)?;
+            (AccountOwner::Address(t.owner), rest.len().checked_sub(1)?)
+        } else {
+            return None;
+        };
+        Some(Self {
+            account,
+            mint,
+            owner,
+            remaining,
+        })
+    }
+}

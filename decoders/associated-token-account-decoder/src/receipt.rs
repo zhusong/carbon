@@ -6,7 +6,7 @@ pub struct Creation {
 }
 impl Creation {
     pub fn decode(data: &[u8], indices: &[u8]) -> Option<Self> {
-        if !matches!(data, [] | [0] | [1]) {
+        if !is_create(data) {
             return None;
         }
         let &[_, account, owner, mint, ..] = indices else {
@@ -18,4 +18,10 @@ impl Creation {
             mint,
         })
     }
+}
+
+pub const CREATE: [u8; 1] = [0];
+pub const IDEMPOTENT: [u8; 1] = [1];
+pub fn is_create(data: &[u8]) -> bool {
+    data.is_empty() || data == CREATE || data == IDEMPOTENT
 }

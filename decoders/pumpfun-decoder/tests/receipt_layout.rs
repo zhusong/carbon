@@ -25,3 +25,25 @@ fn bounded_fees() {
     c.pop();
     assert!(collection(&c).is_none());
 }
+
+#[test]
+fn split_direction_length_and_selector_are_not_advisory() {
+    let mut data = SELECTOR.to_vec();
+    data.extend(71u64.to_le_bytes());
+    data.extend(2u32.to_le_bytes());
+    data.extend([1, 0]);
+    let leg = TaggedInput::decode(&data).unwrap();
+    assert_eq!((leg.input, leg.directions), (71, &[1, 0][..]));
+    for n in 0..data.len() {
+        assert!(TaggedInput::decode(&data[..n]).is_none());
+    }
+    data.push(0);
+    assert!(TaggedInput::decode(&data).is_none());
+    data.pop();
+    data[21] = 3;
+    assert!(TaggedInput::decode(&data).is_none());
+    data[21] = 0;
+    data[0] ^= 1;
+    assert!(TaggedInput::decode(&data).is_none());
+    assert_eq!(input_prefix(&data), None);
+}
