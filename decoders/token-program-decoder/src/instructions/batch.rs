@@ -14,20 +14,59 @@ pub struct Batch {
 pub struct BatchInstructionAccounts {}
 
 impl Batch {
+    pub fn matches(data: &[u8]) -> bool {
+        data.first() == Some(&255)
+    }
+
+    // SPL packs items with two one-byte lengths, without a Borsh vector prefix.
+    fn items(mut data: &[u8], mut visit: impl FnMut(u8, &[u8]) -> Option<()>) -> Option<()> {
+        data = data.strip_prefix(&[255])?;
+        while !data.is_empty() {
+            let [count, len, tail @ ..] = data else {
+                return None;
+            };
+            let (child, rest) = tail.split_at_checked(usize::from(*len))?;
+            if child.is_empty() || Self::matches(child) {
+                return None;
+            }
+            visit(*count, child)?;
+            data = rest;
+        }
+        Some(())
+    }
+
     pub fn decode(data: &[u8]) -> Option<Self> {
-        if data.is_empty() {
+        let mut items = Vec::new();
+        Self::items(data, |count, child| {
+            items.push(BatchItem {
+                number_of_accounts: count,
+                instruction_data: child.to_vec(),
+            });
+            Some(())
+        })?;
+        Some(Self { data: items })
+    }
+
+    /// Visit transfer and burn children without allocating intermediate instructions.
+    /// Callers must discard all accumulated results on a malformed batch.
+    pub fn visit_movements(
+        data: &[u8],
+        mut indices: &[u8],
+        key_count: usize,
+        mut visit: impl FnMut(&[u8], &[u8]) -> Option<()>,
+    ) -> Option<()> {
+        if indices.iter().any(|i| usize::from(*i) >= key_count) {
             return None;
         }
-        let discriminator = &data[0..1];
-        if discriminator != [255] {
-            return None;
-        }
-
-        let mut data_slice = data;
-
-        data_slice = &data_slice[1..];
-
-        borsh::BorshDeserialize::deserialize(&mut data_slice).ok()
+        Self::items(data, |count, child| {
+            let (accounts, rest) = indices.split_at_checked(usize::from(count))?;
+            indices = rest;
+            if matches!(child[0], 3 | 8 | 12 | 15) {
+                visit(accounts, child)?;
+            }
+            Some(())
+        })?;
+        indices.is_empty().then_some(())
     }
 }
 

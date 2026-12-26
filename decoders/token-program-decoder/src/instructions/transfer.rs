@@ -20,6 +20,17 @@ pub struct TransferInstructionAccounts {
 }
 
 impl Transfer {
+    /// A single authority, without multisig accounts or extension bytes.
+    pub fn decode_single(data: &[u8], indices: &[u8]) -> Option<(Self, u8, u8, u8)> {
+        let &[source, destination, authority] = indices else {
+            return None;
+        };
+        if data.len() != 9 {
+            return None;
+        }
+        Some((Self::decode(data)?, source, destination, authority))
+    }
+
     pub fn decode(data: &[u8]) -> Option<Self> {
         if data.is_empty() {
             return None;

@@ -45,3 +45,21 @@ fn target_orders_is_in_the_middle() {
     d.resize(16, 0);
     assert!(SwapBaseIn::decode(&d).is_none());
 }
+
+#[test]
+fn only_full_swap_supports_extra_payload() {
+    use carbon_core::instruction::InstructionDecoder;
+    use carbon_raydium_amm_v4_decoder::{RaydiumAmmV4Decoder, PROGRAM_ID};
+    for tag in [9, 11] {
+        let mut ix = solana_instruction::Instruction {
+            program_id: PROGRAM_ID,
+            accounts: roles(17),
+            data: vec![tag; 17],
+        };
+        assert!(RaydiumAmmV4Decoder.decode_instruction(&ix).is_some());
+        ix.data.push(42);
+        assert!(RaydiumAmmV4Decoder.decode_instruction(&ix).is_none());
+        ix.accounts = roles(18);
+        assert!(RaydiumAmmV4Decoder.decode_instruction(&ix).is_some());
+    }
+}

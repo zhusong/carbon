@@ -24,6 +24,7 @@ pub mod initialize_mint;
 pub mod initialize_mint2;
 pub mod initialize_multisig;
 pub mod initialize_multisig2;
+pub mod lifecycle;
 pub mod mint_to;
 pub mod mint_to_checked;
 pub mod revoke;

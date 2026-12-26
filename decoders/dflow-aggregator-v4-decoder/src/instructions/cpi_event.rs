@@ -25,6 +25,15 @@ pub struct CpiEventInstructionAccounts {
 }
 
 impl CpiEvent {
+    /// Fee attribution requires a complete, known event layout.
+    pub fn decode_exact(data: &[u8]) -> Option<Self> {
+        match Self::decode(data)? {
+            event @ Self::FeeEvent(_) if data.len() == 88 => Some(event),
+            event @ Self::SwapEvent(_) if data.len() == 128 => Some(event),
+            _ => None,
+        }
+    }
+
     pub fn decode(data: &[u8]) -> Option<Self> {
         if data.len() < 8 {
             return None;

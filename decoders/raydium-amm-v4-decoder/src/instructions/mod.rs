@@ -129,6 +129,12 @@ pub enum RaydiumAmmV4Instruction {
     },
 }
 
+/// Historical full layouts permit extra data. The compact swap variant
+/// is only known for the exact two-word payload and omits target orders.
+pub fn supports_layout(data: &[u8], account_count: usize) -> bool {
+    account_count != 17 || !matches!(data.first(), Some(9 | 11)) || data.len() == 17
+}
+
 impl carbon_core::instruction::InstructionDecoder<'_> for RaydiumAmmV4Decoder {
     type InstructionType = RaydiumAmmV4Instruction;
 
@@ -136,7 +142,9 @@ impl carbon_core::instruction::InstructionDecoder<'_> for RaydiumAmmV4Decoder {
         &self,
         instruction: &solana_instruction::Instruction,
     ) -> Option<Self::InstructionType> {
-        if instruction.program_id != PROGRAM_ID {
+        if instruction.program_id != PROGRAM_ID
+            || !supports_layout(&instruction.data, instruction.accounts.len())
+        {
             return None;
         }
 

@@ -34,7 +34,7 @@ pub struct SwapBaseOutInstructionAccounts {
 
 impl SwapBaseOut {
     pub fn decode(data: &[u8]) -> Option<Self> {
-        if data.len() != 17 {
+        if data.len() < 17 {
             return None;
         }
         let discriminator = &data[0..1];
