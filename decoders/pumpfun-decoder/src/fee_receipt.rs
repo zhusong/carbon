@@ -82,6 +82,16 @@ pub struct DistributionAccounts<'a> {
 }
 impl<'a> DistributionAccounts<'a> {
     pub fn decode(data: &[u8], accounts: &'a [u8]) -> Option<Self> {
+        Self::parse(data, accounts, false)
+    }
+
+    /// A newly installed sharing config has exactly one prior owner.
+    /// The native launch omits the corresponding destination ATA.
+    pub fn decode_launch(data: &[u8], accounts: &'a [u8]) -> Option<Self> {
+        Self::parse(data, accounts, true)
+    }
+
+    fn parse(data: &[u8], accounts: &'a [u8], launch: bool) -> Option<Self> {
         if data != DISTRIBUTE_V2_NO_PAYOUT {
             return None;
         }
@@ -90,10 +100,12 @@ impl<'a> DistributionAccounts<'a> {
         else {
             return None;
         };
-        if !matches!(rest.len(), 2 | 4) {
-            return None;
-        }
-        let (owners, destinations) = rest.split_at(rest.len() / 2);
+        let count = match (launch, rest.len()) {
+            (true, 1 | 2) | (false, 2) => 1,
+            (false, 4) => 2,
+            _ => return None,
+        };
+        let (owners, destinations) = rest.split_at(count);
         Some(Self {
             payer,
             base,
@@ -110,5 +122,40 @@ impl<'a> DistributionAccounts<'a> {
             owners,
             destinations,
         })
+    }
+}
+
+#[cfg(test)]
+mod launch_tests {
+    use super::*;
+
+    #[test]
+    fn one_old_owner_with_optional_destination_only() {
+        let accounts = (0..17).collect::<Vec<u8>>();
+        for n in 0..=17 {
+            let a = &accounts[..n];
+            let call = DistributionAccounts::decode_launch(&DISTRIBUTE_V2_NO_PAYOUT, a);
+            assert_eq!(call.is_some(), matches!(n, 13 | 14));
+            if let Some(r) = call {
+                assert_eq!(r.owners, &[12]);
+                assert_eq!(r.destinations, &a[13..]);
+            }
+            assert_eq!(
+                DistributionAccounts::decode(&DISTRIBUTE_V2_NO_PAYOUT, a).is_some(),
+                matches!(n, 14 | 16)
+            );
+            assert!(
+                DistributionAccounts::decode_launch(&DISTRIBUTE_V2_NO_PAYOUT[..8], a).is_none()
+            );
+        }
+        let mut bad = DISTRIBUTE_V2_NO_PAYOUT;
+        bad[8] = 0;
+        assert!(DistributionAccounts::decode_launch(&bad, &accounts[..13]).is_none());
+        let mut event = vec![0; 222];
+        event[..8].copy_from_slice(&[165, 55, 129, 112, 4, 179, 202, 40]);
+        event[144..148].copy_from_slice(&1u32.to_le_bytes());
+        assert!(distribution(&event).is_some());
+        event[144..148].copy_from_slice(&u32::MAX.to_le_bytes());
+        assert!(distribution(&event).is_none());
     }
 }

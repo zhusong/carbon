@@ -256,3 +256,20 @@ mod endpoint_tests {
         assert!(checked_endpoints(&[12], &indices[..2]).is_none());
     }
 }
+
+/// A close must name the account, SOL destination and authority. Additional
+/// signers do not move the destination. Preserve malformed targets for rejection.
+pub fn close_destination(data: &[u8], accounts: &[u8], target: u8) -> Option<u8> {
+    let &[account, destination, _, ..] = accounts else {
+        return None;
+    };
+    (data == CLOSE && account == target).then_some(destination)
+}
+
+#[test]
+fn close_receipt_requires_authority_and_exact_frame() {
+    assert_eq!(close_destination(&CLOSE, &[1, 2, 3, 4], 1), Some(2));
+    assert_eq!(close_destination(&CLOSE, &[1, 2], 1), None);
+    assert_eq!(close_destination(&CLOSE, &[1, 2, 3], 2), None);
+    assert_eq!(close_destination(&[9, 0], &[1, 2, 3], 1), None);
+}
