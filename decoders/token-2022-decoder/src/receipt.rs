@@ -52,3 +52,99 @@ mod tests {
         assert!(checked_amount(&bytes).is_none());
     }
 }
+
+/// Single-authority physical legs supported by routed Token-2022 receipts.
+/// Multi-signer, transfer hook, and fee-bearing layouts require separate proof.
+pub enum ReceiptLeg {
+    Immutable {
+        account: u8,
+    },
+    Open {
+        account: u8,
+        mint: u8,
+        owner: solana_pubkey::Pubkey,
+    },
+    Harvest {
+        mint: u8,
+        account: u8,
+    },
+    SetClose {
+        account: u8,
+        authority: u8,
+    },
+    Close {
+        account: u8,
+        authority: u8,
+    },
+    Checked {
+        roles: CheckedRoles,
+        amount: u64,
+        decimals: u8,
+    },
+}
+impl ReceiptLeg {
+    pub fn decode(data: &[u8], accounts: &[u8]) -> Option<Self> {
+        use crate::instructions::{
+            close_account::CloseAccount,
+            harvest_withheld_tokens_to_mint::HarvestWithheldTokensToMint,
+            initialize_account3::InitializeAccount3,
+            initialize_immutable_owner::InitializeImmutableOwner, set_authority::SetAuthority,
+        };
+        match (data.len(), accounts) {
+            (1, &[account]) => {
+                InitializeImmutableOwner::decode(data).map(|_| Self::Immutable { account })
+            }
+            (33, &[account, mint]) => Some(Self::Open {
+                account,
+                mint,
+                owner: InitializeAccount3::decode(data)?.owner,
+            }),
+            (2, &[mint, account]) => {
+                HarvestWithheldTokensToMint::decode(data).map(|_| Self::Harvest { mint, account })
+            }
+            (35, &[account, authority]) => {
+                let a = SetAuthority::decode(data)?;
+                (a.authority_type == crate::types::AuthorityType::CloseAccount
+                    && a.new_authority.is_some())
+                .then_some(Self::SetClose { account, authority })
+            }
+            (1, &[account, _, authority]) => {
+                CloseAccount::decode(data).map(|_| Self::Close { account, authority })
+            }
+            (10, [_, _, _, _]) => {
+                let t = TransferChecked::decode(data)?;
+                Some(Self::Checked {
+                    roles: CheckedRoles::from_indices(accounts)?,
+                    amount: t.amount,
+                    decimals: t.decimals,
+                })
+            }
+            _ => None,
+        }
+    }
+}
+#[test]
+fn receipt_legs_bind_owner_and_reject_extra_accounts() {
+    let data = [9];
+    assert!(matches!(
+        ReceiptLeg::decode(&data, &[3, 5, 7]),
+        Some(ReceiptLeg::Close {
+            account: 3,
+            authority: 7
+        })
+    ));
+    assert!(ReceiptLeg::decode(&data, &[3, 5, 7, 8]).is_none());
+    let mut t = vec![12];
+    t.extend(88u64.to_le_bytes());
+    t.push(6);
+    assert!(matches!(
+        ReceiptLeg::decode(&t, &[1, 2, 3, 4]),
+        Some(ReceiptLeg::Checked {
+            amount: 88,
+            decimals: 6,
+            ..
+        })
+    ));
+    t.push(0);
+    assert!(ReceiptLeg::decode(&t, &[1, 2, 3, 4]).is_none());
+}

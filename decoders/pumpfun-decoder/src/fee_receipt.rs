@@ -185,3 +185,37 @@ impl NativeCollection {
         })
     }
 }
+
+/// Stable account prefix of a CreateV2 issuance. An extension must
+/// never shift the source mint, its authority or the curve inventory.
+pub struct LaunchSupply {
+    pub mint: u8,
+    pub authority: u8,
+    pub curve: u8,
+    pub vault: u8,
+    pub token: u8,
+}
+impl LaunchSupply {
+    pub fn parse(accounts: &[u8]) -> Option<Self> {
+        let &[mint, authority, curve, vault, _, _, _, token, ..] = accounts else {
+            return None;
+        };
+        Some(Self {
+            mint,
+            authority,
+            curve,
+            vault,
+            token,
+        })
+    }
+}
+#[test]
+fn supply_requires_the_complete_prefix() {
+    let a = [1, 2, 3, 4, 5, 6, 7, 8];
+    assert!(LaunchSupply::parse(&a[..7]).is_none());
+    let s = LaunchSupply::parse(&a).unwrap();
+    assert_eq!(
+        (s.mint, s.authority, s.curve, s.vault, s.token),
+        (1, 2, 3, 4, 8)
+    );
+}
