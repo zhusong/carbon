@@ -47,6 +47,28 @@ impl Batch {
         Some(Self { data: items })
     }
 
+    /// Bind all child instructions to their physical accounts, including
+    /// initialize, harvest and close. Each visitor must require a typed
+    /// child decoder. Discard accumulated evidence if any frame fails.
+    pub fn visit_children(
+        data: &[u8],
+        mut indices: &[u8],
+        key_count: usize,
+        mut visit: impl FnMut(&[u8], &[u8]) -> Option<()>,
+    ) -> Option<()> {
+        if indices.iter().any(|i| usize::from(*i) >= key_count) {
+            return None;
+        }
+        let mut visited = false;
+        Self::items(data, |count, child| {
+            let (accounts, rest) = indices.split_at_checked(usize::from(count))?;
+            indices = rest;
+            visited = true;
+            visit(accounts, child)
+        })?;
+        (visited && indices.is_empty()).then_some(())
+    }
+
     /// Visit transfer and burn children without allocating intermediate instructions.
     /// Callers must discard all accumulated results on a malformed batch.
     pub fn visit_movements(
@@ -78,4 +100,30 @@ impl ArrangeAccounts for Batch {
     ) -> Option<Self::ArrangedAccounts> {
         Some(BatchInstructionAccounts {})
     }
+}
+
+#[test]
+fn lifecycle_batch_binds_accounts_and_rejects_partial_frames() {
+    // Captured Token-2022 harvest and three closes, slot 485620681.
+    let frame = [255, 2, 2, 26, 4, 3, 1, 9, 3, 1, 9, 3, 1, 9];
+    let keys = [5, 2, 1, 0, 0, 2, 0, 0, 3, 0, 0];
+    let mut seen = Vec::new();
+    Batch::visit_children(&frame, &keys, 6, |a, d| {
+        seen.push((a.to_vec(), d.to_vec()));
+        Some(())
+    })
+    .unwrap();
+    assert_eq!(seen.len(), 4);
+    assert_eq!(seen[0], (vec![5, 2], vec![26, 4]));
+    assert_eq!(seen[2], (vec![2, 0, 0], vec![9]));
+    for (data, accounts) in [
+        (&frame[..13], keys.as_slice()),
+        (frame.as_slice(), &keys[..10]),
+        (&frame[..10], keys.as_slice()),
+        (&[255, 1, 1, 255][..], &[0][..]),
+    ] {
+        assert!(Batch::visit_children(data, accounts, 6, |_, _| Some(())).is_none());
+    }
+    assert!(Batch::visit_children(&frame, &keys, 5, |_, _| Some(())).is_none());
+    assert!(Batch::visit_children(&frame, &keys, 6, |_, _| None).is_none());
 }
