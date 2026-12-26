@@ -100,3 +100,32 @@ impl ArrangeAccounts for Swap {
         })
     }
 }
+
+impl Swap {
+    /// Exact-input receipt with no trailing arguments. Other decoder callers
+    /// can still opt into the generated prefix decoder.
+    pub fn decode_exact(data: &[u8]) -> Option<Self> {
+        if data.len() != 24 {
+            return None;
+        }
+        Self::decode(data)
+    }
+}
+
+#[cfg(test)]
+mod exact_swap_tests {
+    use super::*;
+
+    #[test]
+    fn exact_rejects_unknown_or_extended_swap() {
+        let mut data = vec![248, 198, 158, 145, 225, 117, 135, 200];
+        data.extend_from_slice(&5u64.to_le_bytes());
+        data.extend_from_slice(&7u64.to_le_bytes());
+        assert_eq!(Swap::decode_exact(&data).unwrap().params.amount_in, 5);
+        assert!(Swap::decode_exact(&data[..23]).is_none());
+        data.push(0);
+        assert!(Swap::decode_exact(&data).is_none());
+        data.remove(0);
+        assert!(Swap::decode_exact(&data).is_none());
+    }
+}

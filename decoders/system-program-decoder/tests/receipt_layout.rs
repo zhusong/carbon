@@ -30,3 +30,15 @@ fn allocation_and_assignment_are_exact() {
     data.pop();
     assert!(wire::assign(&data).is_none());
 }
+
+#[test]
+fn native_curve_funding_requires_two_accounts() {
+    let mut data = 2u32.to_le_bytes().to_vec();
+    data.extend(879180u64.to_le_bytes());
+    let p = Payment::decode(&data, &[0, 10]).unwrap();
+    assert_eq!((p.source, p.destination, p.amount), (0, 10, 879180));
+    assert!(Payment::decode(&data, &[0]).is_none());
+    assert!(Payment::decode(&data, &[0, 10, 12]).is_none());
+    data.push(0);
+    assert!(Payment::decode(&data, &[0, 10]).is_none());
+}

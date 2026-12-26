@@ -37,3 +37,21 @@ pub fn assign(data: &[u8]) -> Option<solana_pubkey::Pubkey> {
     }
     Some(crate::instructions::assign::Assign::decode(data)?.program_address)
 }
+
+pub struct Payment {
+    pub source: u8,
+    pub destination: u8,
+    pub amount: u64,
+}
+impl Payment {
+    pub fn decode(data: &[u8], accounts: &[u8]) -> Option<Self> {
+        let &[source, destination] = accounts else {
+            return None;
+        };
+        Some(Self {
+            source,
+            destination,
+            amount: payment(data)?,
+        })
+    }
+}

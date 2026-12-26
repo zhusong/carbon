@@ -104,3 +104,11 @@ impl ArrangeAccounts for CreateV2 {
         })
     }
 }
+
+impl CreateV2 {
+    /// In the extended quote-curve form the first four remaining accounts
+    /// precede the optional pricing references.
+    pub fn before_quote_curves<'a>(&self, accounts: &'a [u8]) -> Option<&'a [u8]> {
+        accounts.get(..20)
+    }
+}

@@ -52,3 +52,14 @@ fn account_owner_uses_the_instruction_version() {
     assert!(is_checked_burn(&[15]));
     assert!(is_burn(&[8]));
 }
+
+#[test]
+fn native_close_and_sync_require_exact_accounts() {
+    assert_eq!(sync_native_account(&[17], &[12]), Some(12));
+    assert_eq!(sync_native_account(&[17], &[12, 0]), None);
+    assert_eq!(sync_native_account(&[17, 0], &[12]), None);
+    assert_eq!(single_close_authority(&[9], &[12, 3, 4]), Some(4));
+    assert_eq!(single_close_authority(&[9], &[12, 3]), None);
+    assert_eq!(single_close_authority(&[9], &[12, 3, 4, 5]), None);
+    assert_eq!(single_close_authority(&[9, 0], &[12, 3, 4]), None);
+}

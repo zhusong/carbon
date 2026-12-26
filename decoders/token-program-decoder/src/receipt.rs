@@ -216,3 +216,43 @@ impl Initialization {
         })
     }
 }
+
+pub fn sync_native_account(data: &[u8], accounts: &[u8]) -> Option<u8> {
+    let &[account] = accounts else { return None };
+    (data == SYNC_NATIVE).then_some(account)
+}
+
+pub fn single_close_authority(data: &[u8], accounts: &[u8]) -> Option<u8> {
+    let &[_, _, authority] = accounts else {
+        return None;
+    };
+    (data == CLOSE).then_some(authority)
+}
+
+/// Candidate target for InitializeAccount, CloseAccount and SetAuthority.
+/// Program identity and opcode must still be checked before claiming a change.
+pub fn lifecycle_target(accounts: &[u8]) -> Option<u8> {
+    accounts.first().copied()
+}
+
+/// Candidate endpoints only. Never use this probe as transfer evidence.
+pub fn checked_endpoints(data: &[u8], indices: &[u8]) -> Option<(u8, u8)> {
+    let &[source, _, destination, ..] = indices else {
+        return None;
+    };
+    is_checked(data).then_some((source, destination))
+}
+
+#[cfg(test)]
+mod endpoint_tests {
+    use super::*;
+
+    #[test]
+    fn probe_does_not_hide_a_truncated_checked_payment() {
+        let indices = [3, 2, 1];
+        assert_eq!(checked_endpoints(&[12], &indices), Some((3, 1)));
+        assert!(Payment::decode(&[12], &indices).is_none());
+        assert!(checked_endpoints(&[3], &indices).is_none());
+        assert!(checked_endpoints(&[12], &indices[..2]).is_none());
+    }
+}

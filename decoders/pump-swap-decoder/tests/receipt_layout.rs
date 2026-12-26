@@ -20,3 +20,58 @@ fn receipt_layout() {
     e.push(0);
     assert!(Event::decode_cpi(&e).is_none());
 }
+
+#[test]
+fn creator_relay_is_exact() {
+    use carbon_pump_swap_decoder::sweep::CreatorRelay;
+    // Slot 484455618, outer 5, pump-creator-distribution.
+    let data = [1, 33, 78, 185, 33, 67, 44, 92];
+    let keys = [0, 11, 22, 10, 17, 15, 2, 3, 8, 5, 20, 21];
+    let r = CreatorRelay::decode(&data, &keys).unwrap();
+    assert_eq!(
+        (
+            r.payer,
+            r.mint,
+            r.token,
+            r.system,
+            r.associated,
+            r.sharing_config
+        ),
+        (0, 11, 22, 10, 17, 15)
+    );
+    assert_eq!(
+        (
+            r.authority,
+            r.source,
+            r.recipient,
+            r.destination,
+            r.event_authority,
+            r.program
+        ),
+        (2, 3, 8, 5, 20, 21)
+    );
+    assert!(CreatorRelay::decode(&data[..7], &keys).is_none());
+    assert!(CreatorRelay::decode(&[0; 8], &keys).is_none());
+    assert!(CreatorRelay::decode(&[&data[..], &[0]].concat(), &keys).is_none());
+    assert!(CreatorRelay::decode(&data, &keys[..11]).is_none());
+    assert!(CreatorRelay::decode(&data, &[0; 13]).is_none());
+}
+
+#[test]
+fn route_accounts_bind_the_bridge_quote_vault() {
+    // Slot 461625111, group 2, CPI ordinal 11.
+    let keys = [
+        0, 7, 8, 27, 24, 4, 12, 19, 20, 14, 31, 22, 15, 23, 25, 29, 26, 18, 10, 13, 9, 30, 26, 2,
+        1, 11,
+    ]
+    .map(|i| solana_pubkey::Pubkey::new_from_array([i; 32]));
+    let r = RouteAccounts::parse(&keys).unwrap();
+    assert_eq!(
+        (r.user, r.buyback, r.curve_event_authority),
+        (keys[0], keys[6], keys[15])
+    );
+    let bridge = Hop::from(r.legs[1]);
+    assert_eq!((bridge.pool, bridge.quote_vault), (keys[23], keys[25]));
+    assert!(RouteAccounts::parse(&keys[..25]).is_none());
+    assert!(RouteAccounts::parse(&keys[..16]).is_none());
+}

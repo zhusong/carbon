@@ -61,3 +61,54 @@ impl<T: Copy> CollectionAccounts<T> {
         })
     }
 }
+
+/// Supported token distributions have one or two owners followed by
+/// the same number of destination accounts, in shareholder order.
+pub struct DistributionAccounts<'a> {
+    pub payer: u8,
+    pub base: u8,
+    pub curve: u8,
+    pub sharing_config: u8,
+    pub vault: u8,
+    pub system: u8,
+    pub event: u8,
+    pub program: u8,
+    pub source: u8,
+    pub mint: u8,
+    pub token: u8,
+    pub associated: u8,
+    pub owners: &'a [u8],
+    pub destinations: &'a [u8],
+}
+impl<'a> DistributionAccounts<'a> {
+    pub fn decode(data: &[u8], accounts: &'a [u8]) -> Option<Self> {
+        if data != DISTRIBUTE_V2_NO_PAYOUT {
+            return None;
+        }
+        let &[payer, base, curve, sharing_config, vault, system, event, program, source, mint, token, associated, ref rest @ ..] =
+            accounts
+        else {
+            return None;
+        };
+        if !matches!(rest.len(), 2 | 4) {
+            return None;
+        }
+        let (owners, destinations) = rest.split_at(rest.len() / 2);
+        Some(Self {
+            payer,
+            base,
+            curve,
+            sharing_config,
+            vault,
+            system,
+            event,
+            program,
+            source,
+            mint,
+            token,
+            associated,
+            owners,
+            destinations,
+        })
+    }
+}

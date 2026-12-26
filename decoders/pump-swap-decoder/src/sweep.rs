@@ -64,3 +64,47 @@ impl Event {
         borsh::from_slice(data.strip_prefix(&[130, 164, 36, 97, 228, 130, 135, 165])?).ok()
     }
 }
+
+/// Creator vault relay into the Pump curve's distribution vault.
+pub const TRANSFER: [u8; 8] = [1, 33, 78, 185, 33, 67, 44, 92];
+
+pub struct CreatorRelay {
+    pub payer: u8,
+    pub mint: u8,
+    pub token: u8,
+    pub system: u8,
+    pub associated: u8,
+    pub sharing_config: u8,
+    pub authority: u8,
+    pub source: u8,
+    pub recipient: u8,
+    pub destination: u8,
+    pub event_authority: u8,
+    pub program: u8,
+}
+impl CreatorRelay {
+    pub fn decode(data: &[u8], accounts: &[u8]) -> Option<Self> {
+        if data != TRANSFER {
+            return None;
+        }
+        let &[payer, mint, token, system, associated, sharing_config, authority, source, recipient, destination, event_authority, program] =
+            accounts
+        else {
+            return None;
+        };
+        Some(Self {
+            payer,
+            mint,
+            token,
+            system,
+            associated,
+            sharing_config,
+            authority,
+            source,
+            recipient,
+            destination,
+            event_authority,
+            program,
+        })
+    }
+}
