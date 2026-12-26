@@ -266,3 +266,69 @@ mod tests {
         assert!(updated(&[0; 193]).is_none());
     }
 }
+
+/// The native launch carries one old shareholder and no SPL payout suffix.
+/// The config and update must refer to the very same compiled accounts.
+pub struct NativeConfig {
+    pub payer: u8,
+    pub global: u8,
+    pub mint: u8,
+    pub sharing: u8,
+    pub curve: u8,
+    pub pump: u8,
+    pub pump_event: u8,
+    pub event: u8,
+    pub vault: u8,
+    pub source: Option<u8>,
+    pub update: Update,
+}
+impl NativeConfig {
+    pub fn decode(data: &[u8], setup: &[u8], change: &[u8], accounts: &[u8]) -> Option<Self> {
+        let &[_, _, payer, global, mint, sharing, _, curve, pump, pump_event, _, _, _] = setup
+        else {
+            return None;
+        };
+        if data != CONFIG {
+            return None;
+        }
+        let update = Update::decode(change, accounts)?;
+        if accounts[2..6] != setup[2..6] || accounts[6] != curve || accounts.last() != Some(&payer)
+        {
+            return None;
+        }
+        Some(Self {
+            payer,
+            global,
+            mint,
+            sharing,
+            curve,
+            pump,
+            pump_event,
+            event: accounts[0],
+            vault: accounts[7],
+            source: update.v2.then_some(accounts[8]),
+            update,
+        })
+    }
+}
+
+#[test]
+fn native_config_rejects_changed_identity_and_trailing_accounts() {
+    let setup = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+    let mut accounts = [
+        0, 1, 2, 3, 4, 5, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 2,
+    ];
+    let mut data = UPDATE_V2.to_vec();
+    data.extend(1u32.to_le_bytes());
+    data.extend([1; 32]);
+    data.extend(10000u16.to_le_bytes());
+    let parse = |a: &[u8]| NativeConfig::decode(&CONFIG, &setup, &data, a);
+    assert_eq!(parse(&accounts).unwrap().source, Some(10));
+    assert!(parse(&accounts[..19]).is_none());
+    assert!(parse(&[&accounts[..], &[2]].concat()).is_none());
+    for i in [2, 3, 4, 5, 6, 19] {
+        accounts[i] ^= 1;
+        assert!(parse(&accounts).is_none());
+        accounts[i] ^= 1;
+    }
+}

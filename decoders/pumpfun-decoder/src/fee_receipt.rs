@@ -159,3 +159,29 @@ mod launch_tests {
         assert!(distribution(&event).is_none());
     }
 }
+
+pub struct NativeCollection {
+    pub creator: u8,
+    pub vault: u8,
+    pub system: u8,
+    pub event: u8,
+    pub program: u8,
+}
+impl NativeCollection {
+    pub fn decode(data: &[u8], accounts: &[u8]) -> Option<Self> {
+        let &[creator, vault, system, event, program] = accounts else {
+            return None;
+        };
+        if data.len() != 8 {
+            return None;
+        }
+        crate::instructions::collect_creator_fee::CollectCreatorFee::decode(data)?;
+        Some(Self {
+            creator,
+            vault,
+            system,
+            event,
+            program,
+        })
+    }
+}
