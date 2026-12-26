@@ -57,18 +57,20 @@ impl ArrangeAccounts for Swap {
     ) -> Option<Self::ArrangedAccounts> {
         let mut iter = accounts.iter();
 
-        let pool_authority = next_account(&mut iter)?;
-        let config = next_account(&mut iter)?;
-        let pool = next_account(&mut iter)?;
-        let input_token_account = next_account(&mut iter)?;
-        let output_token_account = next_account(&mut iter)?;
-        let base_vault = next_account(&mut iter)?;
-        let quote_vault = next_account(&mut iter)?;
-        let base_mint = next_account(&mut iter)?;
-        let quote_mint = next_account(&mut iter)?;
-        let payer = next_account(&mut iter)?;
-        let token_base_program = next_account(&mut iter)?;
-        let token_quote_program = next_account(&mut iter)?;
+        let SwapPrefix {
+            pool_authority,
+            config,
+            pool,
+            input_token_account,
+            output_token_account,
+            base_vault,
+            quote_vault,
+            base_mint,
+            quote_mint,
+            payer,
+            token_base_program,
+            token_quote_program,
+        } = SwapPrefix::read(&mut iter)?;
         // With only the event trailer left, require the actual self-CPI
         // program so a truncated full layout cannot shift the two roles.
         let referral_token_account = if iter.len() == 2 {
@@ -102,5 +104,57 @@ impl ArrangeAccounts for Swap {
             program,
             remaining: remaining.to_vec(),
         })
+    }
+}
+
+/// Shared swap roles available before the optional referral and event trailer.
+/// A prefix can identify a mint for ordering, but cannot authorize settlement.
+pub struct SwapPrefix {
+    pub pool_authority: solana_pubkey::Pubkey,
+    pub config: solana_pubkey::Pubkey,
+    pub pool: solana_pubkey::Pubkey,
+    pub input_token_account: solana_pubkey::Pubkey,
+    pub output_token_account: solana_pubkey::Pubkey,
+    pub base_vault: solana_pubkey::Pubkey,
+    pub quote_vault: solana_pubkey::Pubkey,
+    pub base_mint: solana_pubkey::Pubkey,
+    pub quote_mint: solana_pubkey::Pubkey,
+    pub payer: solana_pubkey::Pubkey,
+    pub token_base_program: solana_pubkey::Pubkey,
+    pub token_quote_program: solana_pubkey::Pubkey,
+}
+
+impl SwapPrefix {
+    fn read(iter: &mut std::slice::Iter<'_, solana_instruction::AccountMeta>) -> Option<Self> {
+        let pool_authority = next_account(iter)?;
+        let config = next_account(iter)?;
+        let pool = next_account(iter)?;
+        let input_token_account = next_account(iter)?;
+        let output_token_account = next_account(iter)?;
+        let base_vault = next_account(iter)?;
+        let quote_vault = next_account(iter)?;
+        let base_mint = next_account(iter)?;
+        let quote_mint = next_account(iter)?;
+        let payer = next_account(iter)?;
+        let token_base_program = next_account(iter)?;
+        let token_quote_program = next_account(iter)?;
+        Some(Self {
+            pool_authority,
+            config,
+            pool,
+            input_token_account,
+            output_token_account,
+            base_vault,
+            quote_vault,
+            base_mint,
+            quote_mint,
+            payer,
+            token_base_program,
+            token_quote_program,
+        })
+    }
+
+    pub fn from_accounts(accounts: &[solana_instruction::AccountMeta]) -> Option<Self> {
+        Self::read(&mut accounts.iter())
     }
 }

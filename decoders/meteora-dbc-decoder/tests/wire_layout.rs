@@ -32,3 +32,16 @@ fn referral_and_event_trailer_do_not_shift() {
     check!(Swap2);
     check!(Swap2WithTransferHook);
 }
+
+#[test]
+fn ordering_prefix_is_not_settlement_evidence() {
+    let a = roles(12);
+    assert_eq!(
+        SwapPrefix::from_accounts(&a).unwrap().base_mint,
+        a[7].pubkey
+    );
+    assert!(SwapPrefix::from_accounts(&a[..11]).is_none());
+    assert!(Swap::arrange_accounts(&a).is_none());
+    assert!(Swap2::arrange_accounts(&a).is_none());
+    assert!(Swap2WithTransferHook::arrange_accounts(&a).is_none());
+}
